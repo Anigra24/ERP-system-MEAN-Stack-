@@ -1,0 +1,248 @@
+<div class="page-header">
+    <div>
+        <h1>User Management</h1>
+        <p>Create, manage and deactivate system users.</p>
+    </div>
+
+    <button type="button" class="primary-button" (click)="openCreateForm()">
+        Add User
+    </button>
+</div>
+
+@if (successMessage) {
+    <div class="success-message">{{ successMessage }}</div>
+}
+
+@if (errorMessage) {
+    <div class="error-message">{{ errorMessage }}</div>
+}
+
+<section class="filter-panel">
+    <input
+        type="text"
+        placeholder="Search name, username or email"
+        [(ngModel)]="search"
+        (keyup.enter)="applyFilters()"
+    />
+
+    <select [(ngModel)]="selectedRole" (change)="applyFilters()">
+        <option value="">All Roles</option>
+        <option value="Admin">Admin</option>
+        <option value="Manager">Manager</option>
+        <option value="User">User</option>
+    </select>
+
+    <select [(ngModel)]="selectedDepartment" (change)="applyFilters()">
+        <option value="">All Departments</option>
+        @for (department of departments; track department._id) {
+            <option [value]="department._id">{{ department.name }}</option>
+        }
+    </select>
+
+    <select [(ngModel)]="selectedStatus" (change)="applyFilters()">
+        <option value="">All Statuses</option>
+        <option value="true">Active</option>
+        <option value="false">Inactive</option>
+    </select>
+
+    <select [(ngModel)]="sortBy" (change)="applyFilters()">
+        <option value="createdAt">Sort: Created Date</option>
+        <option value="fullName">Sort: Full Name</option>
+        <option value="username">Sort: Username</option>
+        <option value="email">Sort: Email</option>
+        <option value="role">Sort: Role</option>
+    </select>
+
+    <select [(ngModel)]="sortOrder" (change)="applyFilters()">
+        <option value="desc">Descending</option>
+        <option value="asc">Ascending</option>
+    </select>
+
+    <button type="button" (click)="applyFilters()">Search</button>
+    <button type="button" class="secondary-button" (click)="clearFilters()">
+        Clear
+    </button>
+</section>
+
+@if (showForm) {
+    <section class="form-panel">
+        <h2>{{ editingUserId ? 'Edit User' : 'Create User' }}</h2>
+
+        <form [formGroup]="userForm" (ngSubmit)="saveUser()">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Username *</label>
+                    <input type="text" formControlName="username" />
+
+                    @if (
+                        userForm.controls.username.touched &&
+                        userForm.controls.username.invalid
+                    ) {
+                        <small>Username must be between 3 and 30 characters.</small>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" formControlName="fullName" />
+
+                    @if (
+                        userForm.controls.fullName.touched &&
+                        userForm.controls.fullName.invalid
+                    ) {
+                        <small>Full name is required.</small>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" formControlName="email" />
+
+                    @if (
+                        userForm.controls.email.touched &&
+                        userForm.controls.email.invalid
+                    ) {
+                        <small>Enter a valid email address.</small>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label>{{ editingUserId ? 'New Password (optional)' : 'Password *' }}</label>
+                    <input
+                        type="password"
+                        formControlName="password"
+                        [placeholder]="editingUserId ? 'Leave blank to keep current password' : 'Minimum 8 characters'"
+                    />
+
+                    @if (
+                        userForm.controls.password.touched &&
+                        userForm.controls.password.invalid
+                    ) {
+                        <small>Password must contain at least 8 characters.</small>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label>Role *</label>
+                    <select formControlName="role">
+                        <option value="Admin">Admin</option>
+                        <option value="Manager">Manager</option>
+                        <option value="User">User</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Department</label>
+                    <select formControlName="department">
+                        <option value="">No Department</option>
+                        @for (department of departments; track department._id) {
+                            <option [value]="department._id">
+                                {{ department.name }}
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                @if (editingUserId) {
+                    <div class="form-group checkbox-group">
+                        <label>
+                            <input type="checkbox" formControlName="isActive" />
+                            Account Active
+                        </label>
+                    </div>
+                }
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" [disabled]="saving">
+                    {{ saving ? 'Saving...' : 'Save User' }}
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    (click)="closeForm()"
+                >
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </section>
+}
+
+<section class="table-panel">
+    @if (loading) {
+        <p>Loading users...</p>
+    } @else if (users.length) {
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (user of users; track user._id) {
+                        <tr>
+                            <td>{{ user.fullName }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.role }}</td>
+                            <td>{{ user.department?.name || '-' }}</td>
+                            <td>
+                                {{ user.isActive ? 'Active' : 'Inactive' }}
+                            </td>
+                            <td class="actions">
+                                <button
+                                    type="button"
+                                    (click)="openEditForm(user)"
+                                >
+                                    Edit
+                                </button>
+
+                                @if (user.isActive && user.role !== 'Admin' && user._id !== currentUserId) {
+                                    <button
+                                        type="button"
+                                        class="danger-button"
+                                        (click)="deleteUser(user)"
+                                    >
+                                        Deactivate
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    } @else {
+        <p>No users found.</p>
+    }
+
+    <div class="pagination">
+        <button
+            type="button"
+            [disabled]="currentPage <= 1"
+            (click)="changePage(currentPage - 1)"
+        >
+            Previous
+        </button>
+
+        <span>Page {{ currentPage }} of {{ totalPages }}</span>
+
+        <button
+            type="button"
+            [disabled]="currentPage >= totalPages"
+            (click)="changePage(currentPage + 1)"
+        >
+            Next
+        </button>
+    </div>
+</section>

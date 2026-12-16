@@ -1,0 +1,117 @@
+<section class="page">
+    <div class="page-header">
+        <div>
+            <h1>Activity Logs</h1>
+            <p>Audit trail of authentication, system operations, and errors ({{ total }} records).</p>
+        </div>
+    </div>
+
+    @if (errorMessage) {
+        <div class="alert error">{{ errorMessage }}</div>
+    }
+
+    <section class="filter-panel">
+        <input
+            type="search"
+            placeholder="Search description or endpoint..."
+            [(ngModel)]="search"
+            (keyup.enter)="applyFilters()"
+        />
+
+        <select [(ngModel)]="selectedAction" (change)="applyFilters()">
+            <option value="">All Actions</option>
+            @for (action of actions; track action) {
+                <option [value]="action">{{ action }}</option>
+            }
+        </select>
+
+        <select [(ngModel)]="selectedModule" (change)="applyFilters()">
+            <option value="">All Modules</option>
+            @for (module of modules; track module) {
+                <option [value]="module">{{ module }}</option>
+            }
+        </select>
+
+        <input type="date" [(ngModel)]="startDate" aria-label="Start date" />
+        <input type="date" [(ngModel)]="endDate" aria-label="End date" />
+
+        <button type="button" class="primary-button" (click)="applyFilters()">Filter</button>
+        <button type="button" class="secondary-button" (click)="clearFilters()">Clear</button>
+    </section>
+
+    <section class="table-panel">
+        @if (loading) {
+            <p class="empty-state">Loading activity logs...</p>
+        } @else if (logs.length === 0) {
+            <p class="empty-state">No activity logs found.</p>
+        } @else {
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Module</th>
+                            <th>Method / Endpoint</th>
+                            <th>Status</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (log of logs; track log._id) {
+                            <tr>
+                                <td class="nowrap">{{ log.createdAt | date:'medium' }}</td>
+                                <td>
+                                    @if (log.user) {
+                                        <strong>{{ log.user.fullName }}</strong>
+                                        <small class="subtext">{{ log.user.username }} ({{ log.user.role }})</small>
+                                    } @else {
+                                        <span>System</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge" [class]="'badge ' + (log.action || '').toLowerCase()">
+                                        {{ log.action }}
+                                    </span>
+                                </td>
+                                <td>{{ log.module }}</td>
+                                <td>
+                                    @if (log.method || log.endpoint) {
+                                        <code>{{ log.method }} {{ log.endpoint }}</code>
+                                    } @else {
+                                        <span>—</span>
+                                    }
+                                </td>
+                                <td>{{ log.statusCode ?? '—' }}</td>
+                                <td>{{ log.description || '—' }}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="pagination">
+            <button
+                type="button"
+                class="secondary-button"
+                [disabled]="currentPage <= 1 || loading"
+                (click)="changePage(currentPage - 1)"
+            >
+                Previous
+            </button>
+
+            <span>Page {{ currentPage }} of {{ totalPages }}</span>
+
+            <button
+                type="button"
+                class="secondary-button"
+                [disabled]="currentPage >= totalPages || loading"
+                (click)="changePage(currentPage + 1)"
+            >
+                Next
+            </button>
+        </div>
+    </section>
+</section>

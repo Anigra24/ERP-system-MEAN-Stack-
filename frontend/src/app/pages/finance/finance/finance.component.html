@@ -1,0 +1,328 @@
+<section class="page">
+    <div class="page-header">
+        <div>
+            <h1>Finance</h1>
+            <p>Manage income, expenses and financial reports.</p>
+        </div>
+
+        <button type="button" class="primary-button" (click)="openCreateForm()">
+            Add Transaction
+        </button>
+    </div>
+
+    @if (errorMessage) {
+        <div class="alert error">{{ errorMessage }}</div>
+    }
+
+    @if (successMessage) {
+        <div class="alert success">{{ successMessage }}</div>
+    }
+
+    <section class="report-panel">
+        <div class="section-heading">
+            <div>
+                <h2>Financial Summary &amp; Reports</h2>
+                <p>
+                    Totals for {{ reportStartDate || 'Beginning' }} to {{ reportEndDate || 'Today' }}
+                    ({{ report.totalTransactions }} transactions).
+                    @if (reportGeneratedAt) {
+                        <span>Updated {{ reportGeneratedAt | date:'mediumTime' }}</span>
+                    }
+                </p>
+            </div>
+
+            <button
+                type="button"
+                class="secondary-button"
+                [disabled]="loadingReport"
+                (click)="exportReportCsv()"
+            >
+                Export CSV
+            </button>
+        </div>
+
+        <div class="report-filters">
+            <label>
+                From
+                <input type="date" [(ngModel)]="reportStartDate" />
+            </label>
+
+            <label>
+                To
+                <input type="date" [(ngModel)]="reportEndDate" />
+            </label>
+
+            <button
+                type="button"
+                class="primary-button"
+                [disabled]="loadingReport"
+                (click)="changeReportRange()"
+            >
+                {{ loadingReport ? 'Generating...' : 'Generate Report' }}
+            </button>
+
+            <div class="preset-buttons">
+                <button type="button" class="secondary-button" (click)="setReportPreset('month')">This Month</button>
+                <button type="button" class="secondary-button" (click)="setReportPreset('30d')">Last 30 Days</button>
+                <button type="button" class="secondary-button" (click)="setReportPreset('90d')">Last 90 Days</button>
+                <button type="button" class="secondary-button" (click)="setReportPreset('all')">All Time</button>
+            </div>
+        </div>
+
+        <div class="summary-grid">
+            <article class="summary-card income-card">
+                <span>Total Income ({{ report.incomeTransactions }})</span>
+                <strong>{{ report.income | currency:'INR':'symbol':'1.2-2' }}</strong>
+            </article>
+
+            <article class="summary-card expense-card">
+                <span>Total Expenses ({{ report.expenseTransactions }})</span>
+                <strong>{{ report.expenses | currency:'INR':'symbol':'1.2-2' }}</strong>
+            </article>
+
+            <article class="summary-card balance-card">
+                <span>Net Balance</span>
+                <strong>{{ report.balance | currency:'INR':'symbol':'1.2-2' }}</strong>
+            </article>
+        </div>
+
+        @if (report.categoryBreakdown.length) {
+            <div class="breakdown-section">
+                <h3>Category Breakdown</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Type</th>
+                                <th>Transactions</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (item of report.categoryBreakdown; track item.category + item.type) {
+                                <tr>
+                                    <td>{{ item.category }}</td>
+                                    <td>
+                                        <span
+                                            class="type-label"
+                                            [class.income]="item.type === 'Income'"
+                                            [class.expense]="item.type === 'Expense'"
+                                        >
+                                            {{ item.type }}
+                                        </span>
+                                    </td>
+                                    <td>{{ item.count }}</td>
+                                    <td [class.income-amount]="item.type === 'Income'"
+                                        [class.expense-amount]="item.type === 'Expense'">
+                                        {{ item.total | currency:'INR':'symbol':'1.2-2' }}
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </section>
+
+    @if (showForm) {
+        <section class="form-panel">
+            <div class="panel-header">
+                <h2>{{ editingTransactionId ? 'Edit Transaction' : 'Add Transaction' }}</h2>
+                <button type="button" class="text-button" (click)="closeForm()">Close</button>
+            </div>
+
+            <form [formGroup]="transactionForm" (ngSubmit)="saveTransaction()">
+                <div class="form-grid">
+                    <label>
+                        Title *
+                        <input type="text" formControlName="title" />
+                        @if (transactionForm.controls.title.touched && transactionForm.controls.title.invalid) {
+                            <small class="field-error">Enter a title between 2 and 150 characters.</small>
+                        }
+                    </label>
+
+                    <label>
+                        Amount (₹) *
+                        <input type="number" min="0.01" step="0.01" formControlName="amount" />
+                        @if (transactionForm.controls.amount.touched && transactionForm.controls.amount.invalid) {
+                            <small class="field-error">Enter an amount greater than zero.</small>
+                        }
+                    </label>
+
+                    <label>
+                        Transaction Date *
+                        <input type="date" formControlName="date" />
+                        @if (transactionForm.controls.date.touched && transactionForm.controls.date.invalid) {
+                            <small class="field-error">Select a transaction date.</small>
+                        }
+                    </label>
+
+                    <label>
+                        Type *
+                        <select formControlName="type">
+                            @for (type of transactionTypes; track type) {
+                                <option [value]="type">{{ type }}</option>
+                            }
+                        </select>
+                    </label>
+
+                    <label>
+                        Category *
+                        <select formControlName="category">
+                            @for (category of categories; track category) {
+                                <option [value]="category">{{ category }}</option>
+                            }
+                        </select>
+                    </label>
+
+                    <label class="full-width">
+                        Description
+                        <textarea rows="3" formControlName="description"></textarea>
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="secondary-button" (click)="closeForm()">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="primary-button" [disabled]="saving">
+                        {{ saving ? 'Saving...' : (editingTransactionId ? 'Save Changes' : 'Add Transaction') }}
+                    </button>
+                </div>
+            </form>
+        </section>
+    }
+
+    <section class="table-panel">
+        <div class="section-heading">
+            <div>
+                <h2>Transactions</h2>
+                <p>Recent income and expense records.</p>
+            </div>
+        </div>
+
+        <div class="filters">
+            <input
+                type="search"
+                placeholder="Search transactions..."
+                [(ngModel)]="search"
+                (keyup.enter)="applyFilters()"
+            />
+
+            <select [(ngModel)]="selectedType" (change)="applyFilters()">
+                <option value="">All types</option>
+                @for (type of transactionTypes; track type) {
+                    <option [value]="type">{{ type }}</option>
+                }
+            </select>
+
+            <select [(ngModel)]="selectedCategory" (change)="applyFilters()">
+                <option value="">All categories</option>
+                @for (category of categories; track category) {
+                    <option [value]="category">{{ category }}</option>
+                }
+            </select>
+
+            <input type="date" [(ngModel)]="filterStartDate" aria-label="Filter start date" />
+            <input type="date" [(ngModel)]="filterEndDate" aria-label="Filter end date" />
+
+            <select [(ngModel)]="sortBy" (change)="applyFilters()">
+                <option value="date">Sort: Date</option>
+                <option value="amount">Sort: Amount</option>
+                <option value="title">Sort: Title</option>
+                <option value="type">Sort: Type</option>
+                <option value="category">Sort: Category</option>
+            </select>
+
+            <select [(ngModel)]="sortOrder" (change)="applyFilters()">
+                <option value="desc">Descending</option>
+                <option value="asc">Ascending</option>
+            </select>
+
+            <button type="button" class="secondary-button" (click)="applyFilters()">Search</button>
+            <button type="button" class="secondary-button" (click)="clearFilters()">Clear</button>
+        </div>
+
+        @if (loading) {
+            <p class="empty-state">Loading transactions...</p>
+        } @else if (transactions.length === 0) {
+            <p class="empty-state">No transactions found.</p>
+        } @else {
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (transaction of transactions; track transaction._id) {
+                            <tr>
+                                <td>
+                                    <strong>{{ transaction.title }}</strong>
+                                    <small class="description">{{ transaction.description || '—' }}</small>
+                                </td>
+                                <td>{{ transaction.date | date:'mediumDate' }}</td>
+                                <td>{{ transaction.category }}</td>
+                                <td>
+                                    <span
+                                        class="type-label"
+                                        [class.income]="transaction.type === 'Income'"
+                                        [class.expense]="transaction.type === 'Expense'"
+                                    >
+                                        {{ transaction.type }}
+                                    </span>
+                                </td>
+                                <td [class.income-amount]="transaction.type === 'Income'"
+                                    [class.expense-amount]="transaction.type === 'Expense'">
+                                    {{ transaction.amount | currency:'INR':'symbol':'1.2-2' }}
+                                </td>
+                                <td>
+                                    @if (canModify(transaction)) {
+                                        <div class="action-buttons">
+                                            <button type="button" class="text-button" (click)="openEditForm(transaction)">Edit</button>
+                                            <button type="button" class="text-button danger-text" (click)="deleteTransaction(transaction)">Delete</button>
+                                        </div>
+                                    } @else {
+                                        <span class="locked-label">Read-only (over 30 days)</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="pagination">
+            <button
+                type="button"
+                class="secondary-button"
+                [disabled]="currentPage <= 1 || loading"
+                (click)="changePage(currentPage - 1)"
+            >
+                Previous
+            </button>
+
+            <span>Page {{ currentPage }} of {{ totalPages }}</span>
+
+            <button
+                type="button"
+                class="secondary-button"
+                [disabled]="currentPage >= totalPages || loading"
+                (click)="changePage(currentPage + 1)"
+            >
+                Next
+            </button>
+        </div>
+    </section>
+</section>

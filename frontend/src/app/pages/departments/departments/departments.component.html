@@ -1,0 +1,196 @@
+<div class="page-header">
+    <div>
+        <h1>Department Management</h1>
+        <p>Manage the organization's departments.</p>
+    </div>
+
+    <button
+        type="button"
+        class="primary-button"
+        (click)="openCreateForm()"
+    >
+        Add Department
+    </button>
+</div>
+
+@if (successMessage) {
+    <div class="success-message">{{ successMessage }}</div>
+}
+
+@if (errorMessage) {
+    <div class="error-message">{{ errorMessage }}</div>
+}
+
+<section class="filter-panel">
+    <input
+        type="text"
+        placeholder="Search department name or description"
+        [(ngModel)]="search"
+        (keyup.enter)="applySearch()"
+    />
+
+    <select [(ngModel)]="selectedStatus" (change)="applySearch()">
+        <option value="all">All Statuses</option>
+        <option value="true">Active</option>
+        <option value="false">Inactive</option>
+    </select>
+
+    <select [(ngModel)]="sortBy" (change)="applySearch()">
+        <option value="createdAt">Sort: Created Date</option>
+        <option value="name">Sort: Name</option>
+        <option value="isActive">Sort: Status</option>
+    </select>
+
+    <select [(ngModel)]="sortOrder" (change)="applySearch()">
+        <option value="desc">Descending</option>
+        <option value="asc">Ascending</option>
+    </select>
+
+    <button type="button" (click)="applySearch()">Search</button>
+
+    <button
+        type="button"
+        class="secondary-button"
+        (click)="clearSearch()"
+    >
+        Clear
+    </button>
+</section>
+
+@if (showForm) {
+    <section class="form-panel">
+        <h2>
+            {{ editingDepartmentId ? 'Edit Department' : 'Create Department' }}
+        </h2>
+
+        <form
+            [formGroup]="departmentForm"
+            (ngSubmit)="saveDepartment()"
+        >
+            <div class="form-group">
+                <label for="departmentName">Department Name *</label>
+
+                <input
+                    id="departmentName"
+                    type="text"
+                    formControlName="name"
+                    placeholder="Enter department name"
+                />
+
+                @if (
+                    departmentForm.controls.name.touched &&
+                    departmentForm.controls.name.invalid
+                ) {
+                    <small>Department name is required (max 100 characters).</small>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="departmentDescription">Description</label>
+
+                <textarea
+                    id="departmentDescription"
+                    rows="4"
+                    formControlName="description"
+                    placeholder="Enter department description"
+                ></textarea>
+            </div>
+
+            @if (editingDepartmentId) {
+                <div class="form-group checkbox-group">
+                    <label>
+                        <input type="checkbox" formControlName="isActive" />
+                        Department Active
+                    </label>
+                </div>
+            }
+
+            <div class="form-actions">
+                <button type="submit" [disabled]="saving">
+                    {{ saving ? 'Saving...' : 'Save Department' }}
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    (click)="closeForm()"
+                >
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </section>
+}
+
+<section class="table-panel">
+    @if (loading) {
+        <p>Loading departments...</p>
+    } @else if (departments.length) {
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Department Name</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Created By</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @for (department of departments; track department._id) {
+                        <tr>
+                            <td>{{ department.name }}</td>
+                            <td>{{ department.description || '-' }}</td>
+                            <td>{{ department.isActive ? 'Active' : 'Inactive' }}</td>
+                            <td>{{ department.createdBy?.fullName || '-' }}</td>
+                            <td>{{ department.createdAt | date:'mediumDate' }}</td>
+                            <td class="actions">
+                                <button
+                                    type="button"
+                                    (click)="openEditForm(department)"
+                                >
+                                    Edit
+                                </button>
+
+                                @if (department.isActive) {
+                                    <button
+                                        type="button"
+                                        class="danger-button"
+                                        (click)="deleteDepartment(department)"
+                                    >
+                                        Deactivate
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    } @else {
+        <p>No departments found.</p>
+    }
+
+    <div class="pagination">
+        <button
+            type="button"
+            [disabled]="currentPage <= 1"
+            (click)="changePage(currentPage - 1)"
+        >
+            Previous
+        </button>
+
+        <span>Page {{ currentPage }} of {{ totalPages }}</span>
+
+        <button
+            type="button"
+            [disabled]="currentPage >= totalPages"
+            (click)="changePage(currentPage + 1)"
+        >
+            Next
+        </button>
+    </div>
+</section>

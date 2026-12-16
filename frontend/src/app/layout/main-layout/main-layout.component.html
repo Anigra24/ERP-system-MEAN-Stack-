@@ -1,0 +1,66 @@
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <h2>ERP System</h2>
+        </div>
+
+        <nav>
+            <a routerLink="/dashboard" routerLinkActive="active">
+                Dashboard
+            </a>
+
+            @if (isAdmin) {
+                <a routerLink="/users" routerLinkActive="active">
+                    Users
+                </a>
+
+                <a routerLink="/departments" routerLinkActive="active">
+                    Departments
+                </a>
+            }
+
+            <a routerLink="/projects" routerLinkActive="active">
+                {{ isUser ? 'My Projects' : 'Projects' }}
+            </a>
+
+            @if (isAdmin) {
+                <a routerLink="/finance" routerLinkActive="active">
+                    Finance
+                </a>
+
+                <a routerLink="/activity" routerLinkActive="active">
+                    Activity Logs
+                </a>
+            }
+
+            <div class="nav-divider"></div>
+
+            <a routerLink="/profile" routerLinkActive="active">
+                My Profile
+            </a>
+
+            <a routerLink="/change-password" routerLinkActive="active">
+                Change Password
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <strong>{{ user?.fullName }}</strong>
+            <span>{{ user?.role }}</span>
+            <button type="button" (click)="logout()">Logout</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <span>Enterprise Resource Planning</span>
+            <span class="topbar-user">
+                {{ user?.fullName }} ({{ user?.username }})
+            </span>
+        </header>
+
+        <section class="page-content">
+            <router-outlet />
+        </section>
+    </main>
+</div>

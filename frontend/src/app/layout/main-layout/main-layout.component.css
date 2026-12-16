@@ -1,0 +1,120 @@
+.app-layout {
+    min-height: 100vh;
+    display: flex;
+    background: #f4f6f9;
+}
+
+.sidebar {
+    width: 230px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #263b59;
+    color: white;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand {
+    padding: 20px;
+    border-bottom: 1px solid #42536b;
+}
+
+.brand h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+nav {
+    display: flex;
+    flex-direction: column;
+    padding: 15px 10px;
+    gap: 5px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    padding: 12px;
+    border-radius: 4px;
+}
+
+nav a:hover,
+nav a.active {
+    background: #405775;
+}
+
+.nav-divider {
+    height: 1px;
+    background: #42536b;
+    margin: 8px 4px;
+}
+
+.topbar-user {
+    color: #475569;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid #42536b;
+}
+
+.sidebar-footer span {
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.sidebar-footer button {
+    margin-top: 8px;
+    padding: 9px;
+    cursor: pointer;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.topbar {
+    min-height: 60px;
+    background: white;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 25px;
+}
+
+.page-content {
+    padding: 25px;
+}
+
+@media (max-width: 700px) {
+    .app-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        position: static;
+        height: auto;
+        overflow-y: visible;
+    }
+
+    nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .page-content {
+        padding: 15px;
+    }
+}

@@ -1,0 +1,361 @@
+<div class="dashboard">
+    <div class="page-heading">
+        <h1>Dashboard</h1>
+        <p>
+            Welcome, {{ authService.currentUser?.fullName }}.
+            Role: <strong>{{ role }}</strong>
+        </p>
+    </div>
+
+    @if (loading) {
+        <p class="loading-text">Loading dashboard...</p>
+    } @else if (errorMessage) {
+        <div class="error-box">
+            <span>{{ errorMessage }}</span>
+            <button type="button" (click)="loadDashboard()">Retry</button>
+        </div>
+    } @else if (data) {
+
+        @if (role === 'Admin') {
+            <h2>System Overview</h2>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span>Total Users</span>
+                    <strong>{{ data.statistics?.totalUsers ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Managers</span>
+                    <strong>{{ data.statistics?.totalManagers ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Employees</span>
+                    <strong>{{ data.statistics?.totalEmployees ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Departments</span>
+                    <strong>{{ data.statistics?.totalDepartments ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Total Projects</span>
+                    <strong>{{ data.statistics?.totalProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Active Projects</span>
+                    <strong>{{ data.statistics?.activeProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Completed Projects</span>
+                    <strong>{{ data.statistics?.completedProjects ?? 0 }}</strong>
+                </div>
+            </div>
+
+            <h2>Financial Summary</h2>
+
+            <div class="stats-grid">
+                <div class="stat-card income-card">
+                    <span>Total Income</span>
+                    <strong>{{ (data.statistics?.totalIncome ?? 0) | currency:'INR':'symbol':'1.2-2' }}</strong>
+                </div>
+
+                <div class="stat-card expense-card">
+                    <span>Total Expenses</span>
+                    <strong>{{ (data.statistics?.totalExpenses ?? 0) | currency:'INR':'symbol':'1.2-2' }}</strong>
+                </div>
+
+                <div class="stat-card balance-card">
+                    <span>Net Balance</span>
+                    <strong>{{ (data.statistics?.netBalance ?? 0) | currency:'INR':'symbol':'1.2-2' }}</strong>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2>All Active Projects</h2>
+                <a routerLink="/projects">Manage All Projects</a>
+            </div>
+
+            @if (data.recentProjects?.length) {
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Department</th>
+                                <th>Assigned Employees</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Deadline</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (project of data.recentProjects; track project._id) {
+                                <tr>
+                                    <td>{{ project.title }}</td>
+                                    <td>{{ project.department?.name || '-' }}</td>
+                                    <td>
+                                        @if (project.assignedEmployees?.length) {
+                                            @for (emp of project.assignedEmployees; track emp._id; let last = $last) {
+                                                {{ emp.fullName }}{{ last ? '' : ', ' }}
+                                            }
+                                        } @else {
+                                            None
+                                        }
+                                    </td>
+                                    <td>{{ project.status }}</td>
+                                    <td>{{ project.progress }}%</td>
+                                    <td>{{ project.deadline | date:'mediumDate' }}</td>
+                                    <td>
+                                        <a class="table-action-link" [routerLink]="['/projects']" [queryParams]="{ edit: project._id }">
+                                            Edit / Assign
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            } @else {
+                <p class="empty-text">No active projects found.</p>
+            }
+
+            <div class="section-header">
+                <h2>Recent System Activity</h2>
+                <a routerLink="/activity">View All Logs</a>
+            </div>
+
+            @if (data.recentActivity?.length) {
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Module</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (log of data.recentActivity; track log._id) {
+                                <tr>
+                                    <td>{{ log.createdAt | date:'short' }}</td>
+                                    <td>{{ log.user?.fullName || log.user?.username || 'System' }}</td>
+                                    <td>{{ log.action }}</td>
+                                    <td>{{ log.module }}</td>
+                                    <td>{{ log.description }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            } @else {
+                <p class="empty-text">No recent activity logged.</p>
+            }
+        }
+
+        @if (role === 'Manager') {
+            <h2>Department Overview @if (data.department?.name) { ({{ data.department.name }}) }</h2>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span>Department Employees</span>
+                    <strong>{{ data.statistics?.totalEmployees ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Total Projects</span>
+                    <strong>{{ data.statistics?.totalProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Active Projects</span>
+                    <strong>{{ data.statistics?.activeProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>On Hold Projects</span>
+                    <strong>{{ data.statistics?.onHoldProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Completed Projects</span>
+                    <strong>{{ data.statistics?.completedProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Completion Rate</span>
+                    <strong>{{ data.statistics?.completionRate ?? 0 }}%</strong>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2>Department Projects</h2>
+                <a routerLink="/projects">Manage Projects</a>
+            </div>
+
+            @if (data.projects?.length) {
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Deadline</th>
+                                <th>Assigned Employees</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (project of data.projects; track project._id) {
+                                <tr>
+                                    <td>{{ project.title }}</td>
+                                    <td>{{ project.status }}</td>
+                                    <td>{{ project.progress }}%</td>
+                                    <td>{{ project.deadline | date:'mediumDate' }}</td>
+                                    <td>
+                                        @if (project.assignedEmployees?.length) {
+                                            @for (emp of project.assignedEmployees; track emp._id; let last = $last) {
+                                                {{ emp.fullName }}{{ last ? '' : ', ' }}
+                                            }
+                                        } @else {
+                                            None
+                                        }
+                                    </td>
+                                    <td>
+                                        <a class="table-action-link" [routerLink]="['/projects']" [queryParams]="{ edit: project._id }">
+                                            Edit / Assign / Relieve
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            } @else {
+                <p class="empty-text">No department projects found.</p>
+            }
+
+            <h2>Department Employees &amp; Workload</h2>
+
+            @if (data.employees?.length) {
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Full Name</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Active Project Workload</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (emp of data.employees; track emp._id) {
+                                <tr>
+                                    <td>{{ emp.fullName }}</td>
+                                    <td>{{ emp.username }}</td>
+                                    <td>{{ emp.email }}</td>
+                                    <td>{{ emp.activeProjectCount }} / {{ emp.maxWorkload ?? 3 }} active</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            } @else {
+                <p class="empty-text">No active employees in this department.</p>
+            }
+        }
+
+        @if (role === 'User') {
+            <h2>My Profile</h2>
+
+            @if (data.profile) {
+                <div class="profile-summary-card">
+                    <div>
+                        <span>Full Name</span>
+                        <strong>{{ data.profile.fullName }}</strong>
+                    </div>
+                    <div>
+                        <span>Username</span>
+                        <strong>{{ data.profile.username }}</strong>
+                    </div>
+                    <div>
+                        <span>Email</span>
+                        <strong>{{ data.profile.email }}</strong>
+                    </div>
+                    <div>
+                        <span>Department</span>
+                        <strong>{{ data.profile.department?.name || '—' }}</strong>
+                    </div>
+                </div>
+            }
+
+            <h2>My Project Summary</h2>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span>Assigned Projects</span>
+                    <strong>{{ data.statistics?.totalProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Active Projects</span>
+                    <strong>{{ data.statistics?.activeProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Completed Projects</span>
+                    <strong>{{ data.statistics?.completedProjects ?? 0 }}</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Average Progress</span>
+                    <strong>{{ data.statistics?.averageProgress ?? 0 }}%</strong>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2>My Assigned Projects</h2>
+                <a routerLink="/projects">Update Project Progress</a>
+            </div>
+
+            @if (data.projects?.length) {
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Department</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Deadline</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (project of data.projects; track project._id) {
+                                <tr>
+                                    <td>{{ project.title }}</td>
+                                    <td>{{ project.department?.name || '-' }}</td>
+                                    <td>{{ project.status }}</td>
+                                    <td>{{ project.progress }}%</td>
+                                    <td>{{ project.deadline | date:'mediumDate' }}</td>
+                                    <td>{{ project.updatedAt | date:'short' }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            } @else {
+                <p class="empty-text">You have no assigned projects.</p>
+            }
+        }
+    }
+</div>

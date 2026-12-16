@@ -1,0 +1,305 @@
+<section class="page">
+    <div class="page-header">
+        <div>
+            <h1>{{ canManageProjects ? 'Projects' : 'My Assigned Projects' }}</h1>
+            <p>
+                {{
+                    canManageProjects
+                        ? 'Manage projects, assignments, deadlines and progress.'
+                        : 'View your assigned projects and update your progress.'
+                }}
+            </p>
+        </div>
+
+        @if (canManageProjects) {
+            <button type="button" class="primary-button" (click)="openCreateForm()">
+                Create Project
+            </button>
+        }
+    </div>
+
+    @if (errorMessage) {
+        <div class="alert error">{{ errorMessage }}</div>
+    }
+
+    @if (successMessage) {
+        <div class="alert success">{{ successMessage }}</div>
+    }
+
+    <section class="filters">
+        <input
+            type="search"
+            placeholder="Search projects..."
+            [(ngModel)]="search"
+            (keyup.enter)="applyFilters()"
+        />
+
+        <select [(ngModel)]="selectedStatus" (change)="applyFilters()">
+            <option value="">All statuses</option>
+            @for (status of statuses; track status) {
+                <option [value]="status">{{ status }}</option>
+            }
+        </select>
+
+        @if (isAdmin) {
+            <select [(ngModel)]="selectedDepartment" (change)="applyFilters()">
+                <option value="">All departments</option>
+                @for (department of departments; track department._id) {
+                    <option [value]="department._id">{{ department.name }}</option>
+                }
+            </select>
+        }
+
+        <select [(ngModel)]="sortBy" (change)="applyFilters()">
+            <option value="createdAt">Sort: Created Date</option>
+            <option value="deadline">Sort: Deadline</option>
+            <option value="title">Sort: Title</option>
+            <option value="status">Sort: Status</option>
+            <option value="progress">Sort: Progress</option>
+        </select>
+
+        <select [(ngModel)]="sortOrder" (change)="applyFilters()">
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+        </select>
+
+        <select [(ngModel)]="pageSize" (change)="applyFilters()" aria-label="Rows per page">
+            <option [ngValue]="10">10 / page</option>
+            <option [ngValue]="25">25 / page</option>
+            <option [ngValue]="50">50 / page</option>
+            <option [ngValue]="100">100 / page</option>
+        </select>
+
+        <button type="button" class="secondary-button" (click)="applyFilters()">Search</button>
+        <button type="button" class="secondary-button" (click)="clearFilters()">Clear</button>
+    </section>
+
+    @if (showForm && canManageProjects) {
+        <section class="form-panel">
+            <div class="panel-header">
+                <h2>{{ editingProjectId ? 'Edit Project & Team Assignments' : 'Create Project' }}</h2>
+                <button type="button" class="text-button" (click)="closeForm()">Close</button>
+            </div>
+
+            @if (loadingOptions) {
+                <p>Loading departments and employees...</p>
+            } @else {
+                <form [formGroup]="projectForm" (ngSubmit)="saveProject()">
+                    <div class="form-grid">
+                        <label>
+                            Project title *
+                            <input type="text" formControlName="title" />
+                            @if (projectForm.controls.title.touched && projectForm.controls.title.invalid) {
+                                <small class="field-error">Enter a title between 3 and 150 characters.</small>
+                            }
+                        </label>
+
+                        <label>
+                            Department *
+                            <select
+                                formControlName="department"
+                                (change)="filterEmployees()"
+                            >
+                                <option value="">Select department</option>
+                                @for (department of departments; track department._id) {
+                                    <option [value]="department._id">{{ department.name }}</option>
+                                }
+                            </select>
+                            @if (projectForm.controls.department.touched && projectForm.controls.department.invalid) {
+                                <small class="field-error">Select a department.</small>
+                            }
+                        </label>
+
+                        <label>
+                            Deadline *
+                            <input type="date" formControlName="deadline" />
+                            @if (projectForm.controls.deadline.touched && projectForm.controls.deadline.invalid) {
+                                <small class="field-error">Select a project deadline.</small>
+                            }
+                        </label>
+
+                        <label>
+                            Status
+                            <select formControlName="status">
+                                @for (status of statuses; track status) {
+                                    <option [value]="status">{{ status }}</option>
+                                }
+                            </select>
+                        </label>
+
+                        <label>
+                            Progress (%)
+                            <input type="number" min="0" max="100" formControlName="progress" />
+                        </label>
+
+                        <div class="full-width employee-assignment-box">
+                            <div class="assignment-header">
+                                <div>
+                                    <strong>Assign, Reassign, or Relieve Team Members</strong>
+                                    <small>
+                                        Click any department member below to assign or relieve them ({{ selectedEmployeeIds.length }} selected).
+                                    </small>
+                                </div>
+
+                                @if (selectedEmployeeIds.length > 0) {
+                                    <button
+                                        type="button"
+                                        class="secondary-button small-button"
+                                        (click)="relieveAllEmployees()"
+                                    >
+                                        Relieve All
+                                    </button>
+                                }
+                            </div>
+
+                            @if (selectedEmployeeIds.length > 0) {
+                                <div class="assigned-chips">
+                                    @for (empId of selectedEmployeeIds; track empId) {
+                                        <span class="employee-chip">
+                                            {{ getEmployeeLabelById(empId) }}
+                                            <button
+                                                type="button"
+                                                class="chip-remove"
+                                                title="Relieve from project"
+                                                (click)="relieveEmployee(empId)"
+                                            >
+                                                &times; Relieve
+                                            </button>
+                                        </span>
+                                    }
+                                </div>
+                            }
+
+                            @if (!projectForm.controls.department.value) {
+                                <p class="assignment-hint">Select a department first to view eligible employees.</p>
+                            } @else if (filteredEmployees.length === 0) {
+                                <p class="assignment-hint">No active members are available in this department.</p>
+                            } @else {
+                                <div class="employee-checklist">
+                                    @for (employee of filteredEmployees; track employee._id) {
+                                        <label
+                                            class="employee-option"
+                                            [class.selected]="isEmployeeSelected(employee._id)"
+                                            [class.overloaded]="isEmployeeAtMaxWorkload(employee)"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                [checked]="isEmployeeSelected(employee._id)"
+                                                [disabled]="!isEmployeeSelected(employee._id) && isEmployeeAtMaxWorkload(employee)"
+                                                (change)="toggleEmployee(employee)"
+                                            />
+                                            <div class="employee-meta">
+                                                <span class="employee-name">
+                                                    {{ employee.fullName }}
+                                                    <span class="employee-role">({{ employee.role }})</span>
+                                                </span>
+                                                <span class="employee-sub">
+                                                    {{ employee.username }} - Workload: {{ employee.activeProjectCount ?? 0 }}/{{ employee.maxWorkload ?? 3 }} active
+                                                </span>
+                                            </div>
+                                        </label>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <label class="full-width">
+                            Description
+                            <textarea rows="4" formControlName="description"></textarea>
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="secondary-button" (click)="closeForm()">Cancel</button>
+                        <button type="submit" class="primary-button" [disabled]="saving || loadingOptions">
+                            {{ saving ? 'Saving...' : (editingProjectId ? 'Save Changes' : 'Create Project') }}
+                        </button>
+                    </div>
+                </form>
+            }
+        </section>
+    }
+
+    <section class="table-panel">
+        @if (loading) {
+            <p class="empty-state">Loading projects...</p>
+        } @else if (projects.length === 0) {
+            <p class="empty-state">No projects found.</p>
+        } @else {
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Department</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                            <th>Progress</th>
+                            <th>Assigned employees</th>
+                            @if (canManageProjects) {
+                                <th>Actions</th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (project of projects; track project._id) {
+                            <tr>
+                                <td>
+                                    <strong>{{ project.title }}</strong>
+                                    <small class="description">{{ project.description || 'No description' }}</small>
+                                </td>
+                                <td>{{ getDepartmentName(project) }}</td>
+                                <td>{{ project.deadline | date:'mediumDate' }}</td>
+                                <td>
+                                    <span class="status" [class]="'status ' + (project.status || '').toLowerCase().replace(' ', '-')">
+                                        {{ project.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress-cell">
+                                        <div class="progress-track">
+                                            <div class="progress-fill" [style.width.%]="project.progress || 0"></div>
+                                        </div>
+                                        <span>{{ project.progress || 0 }}%</span>
+                                    </div>
+
+                                    <div class="progress-update">
+                                        <input #progressInput type="number" min="0" max="100" [value]="project.progress || 0" aria-label="New project progress" />
+                                        <button
+                                            type="button"
+                                            class="small-button"
+                                            [disabled]="updatingProgressId === project._id"
+                                            (click)="updateProgress(project, progressInput.value)"
+                                        >
+                                            Update
+                                        </button>
+                                    </div>
+                                </td>
+                                <td class="employees">{{ getEmployeeNames(project) }}</td>
+                                @if (canManageProjects) {
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button type="button" class="text-button" (click)="openEditForm(project)">
+                                                Edit / Assign
+                                            </button>
+                                            <button type="button" class="text-button danger-text" (click)="deleteProject(project)">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="pagination">
+            <button type="button" class="secondary-button" [disabled]="currentPage <= 1 || loading" (click)="changePage(currentPage - 1)">Previous</button>
+            <span>Page {{ currentPage }} of {{ totalPages }}</span>
+            <button type="button" class="secondary-button" [disabled]="currentPage >= totalPages || loading" (click)="changePage(currentPage + 1)">Next</button>
+        </div>
+    </section>
+</section>

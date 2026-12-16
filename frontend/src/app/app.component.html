@@ -1,0 +1,46 @@
+<router-outlet />
+
+@if ((notificationService.toasts$ | async); as toasts) {
+    @if (toasts.length) {
+        <div class="toast-container" aria-live="polite">
+            @for (toast of toasts; track toast.id) {
+                <div class="toast" [class]="'toast ' + toast.type">
+                    <span>{{ toast.text }}</span>
+                    <button
+                        type="button"
+                        class="toast-close"
+                        aria-label="Close notification"
+                        (click)="notificationService.dismiss(toast.id)"
+                    >
+                        &times;
+                    </button>
+                </div>
+            }
+        </div>
+    }
+}
+
+@if ((notificationService.confirm$ | async); as confirmState) {
+    <div class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="confirm-modal">
+            <h3>{{ confirmState.title }}</h3>
+            <p>{{ confirmState.message }}</p>
+            <div class="confirm-actions">
+                <button
+                    type="button"
+                    class="modal-cancel-btn"
+                    (click)="notificationService.resolveConfirm(false)"
+                >
+                    {{ confirmState.cancelText }}
+                </button>
+                <button
+                    type="button"
+                    [class]="confirmState.danger ? 'modal-danger-btn' : 'modal-primary-btn'"
+                    (click)="notificationService.resolveConfirm(true)"
+                >
+                    {{ confirmState.confirmText }}
+                </button>
+            </div>
+        </div>
+    </div>
+}
